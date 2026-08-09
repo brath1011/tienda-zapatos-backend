@@ -83,4 +83,22 @@ public class Usuario {
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    @Column(name = "intentos_fallidos", nullable = false)
+    private Integer intentosFallidos = 0;
+
+    @Column(name = "bloqueado_hasta")
+    private java.time.LocalDateTime bloqueadoHasta;
+
+    @Column(name = "conteo_bloqueos", nullable = false)
+    private Integer conteoBloqueos = 0;
+
+    public Integer getIntentosFallidos() { return intentosFallidos; }
+    public void setIntentosFallidos(Integer intentosFallidos) { this.intentosFallidos = intentosFallidos; }
+
+    public java.time.LocalDateTime getBloqueadoHasta() { return bloqueadoHasta; }
+    public void setBloqueadoHasta(java.time.LocalDateTime bloqueadoHasta) { this.bloqueadoHasta = bloqueadoHasta; }
+
+    public Integer getConteoBloqueos() { return conteoBloqueos; }
+    public void setConteoBloqueos(Integer conteoBloqueos) { this.conteoBloqueos = conteoBloqueos; }
 }

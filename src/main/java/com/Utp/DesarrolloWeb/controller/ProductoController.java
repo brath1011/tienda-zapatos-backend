@@ -19,13 +19,12 @@ import org.springframework.web.multipart.MultipartFile;
 // [API REST]: Componente de la capa de presentación que expone la lógica mediante endpoints JSON.
 @RestController
 @RequestMapping("/api/zapatos")
-// [POLÍTICAS CORS]: Permite la comunicación inter-origen entre Angular (4200) y Spring (8090).
-@CrossOrigin(origins = "*") 
 public class ProductoController {
 
     private final ProductoRepository productoRepository;
     private final com.Utp.DesarrolloWeb.service.CampanaService campanaService;
     private final com.Utp.DesarrolloWeb.service.CloudinaryService cloudinaryService;
+    private final com.Utp.DesarrolloWeb.service.ProductoImportService productoImportService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -33,10 +32,12 @@ public class ProductoController {
     // [INYECCIÓN DE DEPENDENCIAS]: Desacoplamiento utilizando el patrón Singleton por constructor.
     public ProductoController(ProductoRepository productoRepository, 
                               com.Utp.DesarrolloWeb.service.CampanaService campanaService,
-                              com.Utp.DesarrolloWeb.service.CloudinaryService cloudinaryService) {
+                              com.Utp.DesarrolloWeb.service.CloudinaryService cloudinaryService,
+                              com.Utp.DesarrolloWeb.service.ProductoImportService productoImportService) {
         this.productoRepository = productoRepository;
         this.campanaService = campanaService;
         this.cloudinaryService = cloudinaryService;
+        this.productoImportService = productoImportService;
     }
 
     // 1. LEER CATÁLOGO [ENDPOINT PÚBLICO - GET]: Responde a las peticiones del frontend para la grilla principal con paginación.
@@ -181,6 +182,28 @@ public class ProductoController {
             return ResponseEntity.ok(response);
         } catch (java.io.IOException e) {
             throw new RuntimeException("Error al guardar la imagen en Cloudinary: " + e.getMessage());
+        }
+    }
+
+    // 7. CARGA MASIVA DE PRODUCTOS DESDE EXCEL [ENDPOINT PRIVADO - POST]
+    @PostMapping("/importar-excel")
+    @CrossOrigin(origins = {"http://localhost:4200", "https://tienda-zapatos-frontend-zeta.vercel.app"}, allowCredentials = "true")
+    @PreAuthorize("hasAuthority('ADMINISTRADOR')")
+    public ResponseEntity<java.util.Map<String, Object>> importarExcel(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) {
+            java.util.Map<String, Object> errorResult = new java.util.HashMap<>();
+            errorResult.put("success", false);
+            errorResult.put("message", "El archivo Excel seleccionado está vacío");
+            return ResponseEntity.ok(errorResult);
+        }
+        try {
+            java.util.Map<String, Object> result = productoImportService.importarExcel(file);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            java.util.Map<String, Object> errorResult = new java.util.HashMap<>();
+            errorResult.put("success", false);
+            errorResult.put("message", "Error interno en el servidor: " + e.getMessage());
+            return ResponseEntity.ok(errorResult);
         }
     }
 }
