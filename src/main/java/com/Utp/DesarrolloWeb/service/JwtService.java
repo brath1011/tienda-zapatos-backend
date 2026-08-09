@@ -29,10 +29,18 @@ public class JwtService {
             .map(GrantedAuthority::getAuthority)
             .collect(Collectors.joining(" "));
 
+        // Expiración dinámica por Rol: 10 horas para Staff, 2 horas para Clientes
+        long expMinutes = expirationMinutes;
+        if (roles.contains("ADMINISTRADOR") || roles.contains("REPARTIDOR") || roles.contains("VENTAS")) {
+            expMinutes = 600; // 10 horas
+        } else {
+            expMinutes = 120; // 2 horas
+        }
+
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer("tienda-zapatos-api")
             .issuedAt(ahora)
-            .expiresAt(ahora.plus(expirationMinutes, ChronoUnit.MINUTES))
+            .expiresAt(ahora.plus(expMinutes, ChronoUnit.MINUTES))
             .subject(authentication.getName())
             .claim("roles", roles)
             .build();
